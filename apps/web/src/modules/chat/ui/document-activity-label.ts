@@ -23,10 +23,8 @@ export function documentActivityClause(
   activity: DocumentToolActivity,
   title: string | null = activity.result?.title ?? null,
 ): Clause {
-  const named = (
-    withTitle: (inputs: { title: string }) => string,
-    without: () => string,
-  ): Clause => (title ? clause(withTitle({ title }), title) : clause(without()));
+  const named = (withTitle: (inputs: { title: string }) => string, without: () => string): Clause =>
+    title ? clause(withTitle({ title }), title) : clause(without());
   if (activity.status === "running") {
     if (activity.name === "create_document") return clause(m.chat_document_creating());
     if (activity.name === "edit_document") return clause(m.chat_document_editing());

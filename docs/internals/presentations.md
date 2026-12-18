@@ -217,8 +217,7 @@ presentation and [spreadsheet](spreadsheets.md) tools at all; previews of existi
 slide images draw them. Each render hands the
 preview a `resolveFamily` that keeps a family with an uploaded face and substitutes the
 rest, so the resolver belongs to the call, never to the worker that outlives it. Office
-Kit's image render takes the option only through a patch
-(`patches/@office-kit__pptx-preview@0.17.0.patch`) that passes it on to the SVG render.
+Kit's image render passes the option on to the SVG render.
 The text audit measures authored family names, so each face is registered with the
 measurer under its authored family as well as the one it renders as.
 

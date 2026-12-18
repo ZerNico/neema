@@ -30,16 +30,18 @@ export const GenerationSettled = Context.Reference<
 
 export const lockGeneration = (tx: DbTx, fence: GenerationIdentity) =>
   Effect.gen(function* () {
-    const [conversation] = yield* tx
-      .select({ id: conversations.id })
-      .from(conversations)
-      // Ownership only, not the deleted mark: a delete stops the answer as
-      // Stop does, and an attempt still finishing must settle, not strand.
-      .where(
-        and(eq(conversations.id, fence.conversationId), eq(conversations.userId, fence.userId)),
-      )
-      .for("update")
-      .pipe(Effect.orDie);
+    const [conversation] = yield* (
+      tx
+        .select({ id: conversations.id })
+        .from(conversations)
+        // Ownership only, not the deleted mark: a delete stops the answer as
+        // Stop does, and an attempt still finishing must settle, not strand.
+        .where(
+          and(eq(conversations.id, fence.conversationId), eq(conversations.userId, fence.userId)),
+        )
+        .for("update")
+        .pipe(Effect.orDie)
+    );
     if (!conversation) return yield* Effect.interrupt;
     // The fence only: this runs on every flush, and the row's JSONB is large.
     const [message] = yield* tx

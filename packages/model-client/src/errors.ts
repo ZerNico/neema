@@ -121,7 +121,8 @@ export const networkError = (description: string) =>
     method: "request",
     reason: new AiError.NetworkError({
       reason: "TransportError",
-      request: { method: "POST", url: "", urlParams: [], headers: {} },
+      method: "POST",
+      url: "",
       description,
     }),
   });

@@ -1,6 +1,6 @@
 {
   "type": "diff",
-  "version": "9",
+  "version": "10",
   "dialect": "postgres",
   "id": "036ee987-b393-4b05-a315-f810d78a85bf",
   "prevIds": [
@@ -83,7 +83,6 @@
         "where": "\"deleted_at\" is not null",
         "with": "",
         "method": "btree",
-        "concurrently": false,
         "entityType": "indexes"
       }
     }

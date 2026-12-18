@@ -159,26 +159,28 @@ function make(background: boolean) {
         .where(and(eq(knowledgeCollections.id, collectionId), readableBy("collection", userId)))
         .pipe(Effect.orDie);
       if (!collection) return [];
-      const rows = yield* db
-        .select({
-          source: knowledgeSources,
-          connection: integrationConnections,
-          config: integrationConfigs,
-          // Whether the sync, which runs as the owner, may use it.
-          access: sql<boolean>`${integrationUsableBy(collection.owner)}`,
-        })
-        .from(knowledgeSources)
-        .innerJoin(integrationConfigs, eq(integrationConfigs.id, knowledgeSources.integrationId))
-        // The account it syncs as, which is the owner's own.
-        .leftJoin(
-          integrationConnections,
-          and(
-            eq(integrationConnections.id, knowledgeSources.connectionId),
-            eq(integrationConnections.userId, collection.owner),
-          ),
-        )
-        .where(eq(knowledgeSources.collectionId, collectionId))
-        .pipe(Effect.orDie);
+      const rows = yield* (
+        db
+          .select({
+            source: knowledgeSources,
+            connection: integrationConnections,
+            config: integrationConfigs,
+            // Whether the sync, which runs as the owner, may use it.
+            access: sql<boolean>`${integrationUsableBy(collection.owner)}`,
+          })
+          .from(knowledgeSources)
+          .innerJoin(integrationConfigs, eq(integrationConfigs.id, knowledgeSources.integrationId))
+          // The account it syncs as, which is the owner's own.
+          .leftJoin(
+            integrationConnections,
+            and(
+              eq(integrationConnections.id, knowledgeSources.connectionId),
+              eq(integrationConnections.userId, collection.owner),
+            ),
+          )
+          .where(eq(knowledgeSources.collectionId, collectionId))
+          .pipe(Effect.orDie)
+      );
       const owner = collection.owner === userId;
       return rows.map((row) => {
         // Only the owner hears which of their accounts it is.

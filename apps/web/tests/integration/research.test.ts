@@ -1,6 +1,6 @@
 import { beforeAll, afterAll, beforeEach, describe, expect, it } from "vitest";
 import { plainResolve } from "./plain-resolve.ts";
-import { Deferred, Duration, Effect, Layer, ManagedRuntime, Stream } from "effect";
+import { Deferred, Duration, Effect, Layer, ManagedRuntime, Schema, Stream } from "effect";
 import { Response, type Prompt } from "effect/ai";
 import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
 import { uuidv7 } from "uuidv7";
@@ -181,7 +181,7 @@ const finish = (reason = "stop") =>
   }) as ChatStreamPart;
 const text = (delta: string) =>
   Response.makePart("text-delta", { id: "text", delta }) as ChatStreamPart;
-const resultsOf = (input: GatewayInput, name: string, params: unknown, id: string) =>
+const resultsOf = (input: GatewayInput, name: string, params: Schema.Json, id: string) =>
   Stream.unwrap(input.toolkit!.handle(name, params, id).pipe(Effect.orDie)).pipe(
     Stream.orDie,
     Stream.map(
@@ -189,7 +189,7 @@ const resultsOf = (input: GatewayInput, name: string, params: unknown, id: strin
         Response.toolResultPart({ id, name, providerExecuted: false, ...value }) as ChatStreamPart,
     ),
   ) as Stream.Stream<ChatStreamPart>;
-const tool = (input: GatewayInput, name: string, params: unknown) => {
+const tool = (input: GatewayInput, name: string, params: Schema.Json) => {
   const id = "same-provider-id"; // deliberately repeated in concurrent workers and all invocations
   return Stream.make(
     Response.makePart("tool-call", { id, name, params, providerExecuted: false }) as ChatStreamPart,
@@ -202,8 +202,8 @@ const tool = (input: GatewayInput, name: string, params: unknown) => {
 const twoTools = (
   input: GatewayInput,
   calls: readonly [
-    { name: string; params: unknown; id: string },
-    { name: string; params: unknown; id: string },
+    { name: string; params: Schema.Json; id: string },
+    { name: string; params: Schema.Json; id: string },
   ],
 ) =>
   Stream.fromIterable(

@@ -171,12 +171,14 @@ export const acceptGeneratedFile = (
                 position: yield* nextAttachmentPosition(tx, input.fence.messageId),
               })
               .pipe(Effect.orDie);
-            yield* tx
-              .update(messages)
-              // Merged, never replaced: search images live in the same column.
-              .set({ assistantOutput: { ...output, v: 1, files: [...previous, file] } })
-              .where(eq(messages.id, input.fence.messageId))
-              .pipe(Effect.orDie);
+            yield* (
+              tx
+                .update(messages)
+                // Merged, never replaced: search images live in the same column.
+                .set({ assistantOutput: { ...output, v: 1, files: [...previous, file] } })
+                .where(eq(messages.id, input.fence.messageId))
+                .pipe(Effect.orDie)
+            );
             yield* tx
               .insert(messageChunks)
               .values({

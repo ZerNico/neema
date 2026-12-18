@@ -2395,7 +2395,7 @@ describe("generated image replies", () => {
     const img = screen.getByRole("img", { name: "Generated image" });
     expect(img).toHaveAttribute("width", "1024");
     expect(img).toHaveAttribute("height", "1536");
-    expect(img.style.width).toBe("min(100%, 1024px, 24rem)");
+    expect(img.style.width).toBe("min(100%, 24rem, 1024px)");
   });
   it("reports an unavailable authenticated image without exposing storage details", () => {
     render(<MessageBubble message={message} />);

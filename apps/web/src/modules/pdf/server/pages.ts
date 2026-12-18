@@ -1,5 +1,6 @@
 // Loaded by the PDF worker under plain Node in development: relative imports only.
 import { availableParallelism } from "node:os";
+import type { Canvas, SKRSContext2D } from "@napi-rs/canvas";
 import {
   classifyPage,
   imageCoverage,
@@ -27,11 +28,50 @@ let pdfjs: Promise<{
 }> | null = null;
 const loadPdfjs = () =>
   (pdfjs ??= (async () => {
-    const { getResolvedPDFJS, createIsomorphicCanvasFactory } = await import("unpdf");
+    const { getResolvedPDFJS } = await import("unpdf");
+    const canvas = await canvasModule();
+    // unpdf 3 no longer exports its canvas factory, so pdf.js gets ours. Its
+    // DOMMatrix stub cannot draw; the real constructors replace it.
+    Object.assign(globalThis, {
+      DOMMatrix: canvas.DOMMatrix,
+      Path2D: globalThis.Path2D ?? canvas.Path2D,
+      ImageData: globalThis.ImageData ?? canvas.ImageData,
+    });
     const { getDocument, OPS } = await getResolvedPDFJS();
-    const CanvasFactory = await createIsomorphicCanvasFactory(canvasModule);
-    return { getDocument, OPS, CanvasFactory };
+    return { getDocument, OPS, CanvasFactory: napiCanvasFactory(canvas) };
   })());
+
+type CanvasModule = Awaited<ReturnType<typeof canvasModule>>;
+interface CanvasAndContext {
+  canvas: Canvas | null;
+  context: SKRSContext2D | null;
+}
+
+/** pdf.js's canvas factory contract (`BaseCanvasFactory`) over @napi-rs/canvas. */
+const napiCanvasFactory = ({ createCanvas }: CanvasModule) =>
+  class {
+    create(width: number, height: number): CanvasAndContext {
+      if (width <= 0 || height <= 0) throw new Error("Invalid canvas size");
+      const canvas = createCanvas(width, height);
+      return { canvas, context: canvas.getContext("2d") };
+    }
+    reset({ canvas }: CanvasAndContext, width: number, height: number) {
+      if (!canvas) throw new Error("Canvas is not specified");
+      if (width <= 0 || height <= 0) throw new Error("Invalid canvas size");
+      canvas.width = width;
+      canvas.height = height;
+    }
+    destroy(target: CanvasAndContext) {
+      if (!target.canvas) throw new Error("Canvas is not specified");
+      target.canvas.width = 0;
+      target.canvas.height = 0;
+      target.canvas = null;
+      target.context = null;
+    }
+    getNoAlphaContext(canvas: Canvas) {
+      return canvas.getContext("2d", { alpha: false });
+    }
+  };
 
 async function open(bytes: Uint8Array) {
   const { getDocument, CanvasFactory } = await loadPdfjs();

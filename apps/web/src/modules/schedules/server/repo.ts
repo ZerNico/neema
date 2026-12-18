@@ -389,30 +389,32 @@ export class ScheduleRepo extends Context.Service<
             .pipe(Effect.orDie, Effect.asVoid);
         }),
         expirePending: Effect.fn("ScheduleRepo.expirePending")(function* () {
-          return yield* db
-            .update(scheduleRuns)
-            .set({
-              // No reason: it would be stored in one language for every
-              // owner, and the page already says the run could not start.
-              status: "error",
-              error: null,
-            })
-            // A live fire renews its lease while waiting for the turn. A crashed
-            // one cannot safely be replayed, even if its turn never became visible.
-            .from(schedules)
-            .where(
-              and(
-                eq(schedules.id, scheduleRuns.scheduleId),
-                eq(scheduleRuns.status, "pending"),
-                sql`${scheduleRuns.leaseUntil} <= clock_timestamp()`,
-              ),
-            )
-            .returning({
-              id: scheduleRuns.id,
-              scheduleId: scheduleRuns.scheduleId,
-              userId: schedules.userId,
-            })
-            .pipe(Effect.orDie);
+          return yield* (
+            db
+              .update(scheduleRuns)
+              .set({
+                // No reason: it would be stored in one language for every
+                // owner, and the page already says the run could not start.
+                status: "error",
+                error: null,
+              })
+              // A live fire renews its lease while waiting for the turn. A crashed
+              // one cannot safely be replayed, even if its turn never became visible.
+              .from(schedules)
+              .where(
+                and(
+                  eq(schedules.id, scheduleRuns.scheduleId),
+                  eq(scheduleRuns.status, "pending"),
+                  sql`${scheduleRuns.leaseUntil} <= clock_timestamp()`,
+                ),
+              )
+              .returning({
+                id: scheduleRuns.id,
+                scheduleId: scheduleRuns.scheduleId,
+                userId: schedules.userId,
+              })
+              .pipe(Effect.orDie)
+          );
         }),
         claimDue: Effect.fn("ScheduleRepo.claimDue")(function* (limit, nextFor) {
           return yield* db
@@ -464,39 +466,41 @@ export class ScheduleRepo extends Context.Service<
           return yield* db
             .transaction((tx) =>
               Effect.gen(function* () {
-                const rows = yield* tx
-                  .select({
-                    run: scheduleRuns,
-                    scheduleName: schedules.name,
-                    userId: schedules.userId,
-                    notify: schedules.notify,
-                    messageStatus: messages.status,
-                    messageContent: messages.content,
-                    messageGenerationId: messages.generationId,
-                  })
-                  .from(scheduleRuns)
-                  .innerJoin(schedules, eq(schedules.id, scheduleRuns.scheduleId))
-                  .leftJoin(messages, eq(messages.id, scheduleRuns.messageId))
-                  .where(
-                    and(
-                      isNull(scheduleRuns.settledAt),
-                      or(
-                        inArray(scheduleRuns.status, ["error", "skipped"]),
-                        and(
-                          eq(scheduleRuns.status, "started"),
-                          or(
-                            isNull(messages.id),
-                            sql`${messages.status} <> 'streaming'`,
-                            sql`${messages.generationId} is distinct from ${scheduleRuns.generationId}`,
+                const rows = yield* (
+                  tx
+                    .select({
+                      run: scheduleRuns,
+                      scheduleName: schedules.name,
+                      userId: schedules.userId,
+                      notify: schedules.notify,
+                      messageStatus: messages.status,
+                      messageContent: messages.content,
+                      messageGenerationId: messages.generationId,
+                    })
+                    .from(scheduleRuns)
+                    .innerJoin(schedules, eq(schedules.id, scheduleRuns.scheduleId))
+                    .leftJoin(messages, eq(messages.id, scheduleRuns.messageId))
+                    .where(
+                      and(
+                        isNull(scheduleRuns.settledAt),
+                        or(
+                          inArray(scheduleRuns.status, ["error", "skipped"]),
+                          and(
+                            eq(scheduleRuns.status, "started"),
+                            or(
+                              isNull(messages.id),
+                              sql`${messages.status} <> 'streaming'`,
+                              sql`${messages.generationId} is distinct from ${scheduleRuns.generationId}`,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  )
-                  .orderBy(scheduleRuns.firedAt)
-                  .limit(SETTLE_BATCH)
-                  // Two settlers (the turn's own and the tick) never claim one run twice.
-                  .for("update", { of: scheduleRuns, skipLocked: true });
+                    )
+                    .orderBy(scheduleRuns.firedAt)
+                    .limit(SETTLE_BATCH)
+                    // Two settlers (the turn's own and the tick) never claim one run twice.
+                    .for("update", { of: scheduleRuns, skipLocked: true })
+                );
                 if (rows.length === 0) return [];
                 yield* tx
                   .update(scheduleRuns)

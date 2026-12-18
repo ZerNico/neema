@@ -118,7 +118,7 @@ describe("ConversationTitle", () => {
 
     fireEvent.pointerLeave(node());
     expect(node()).not.toHaveAttribute("data-title-scrolling");
-    expect(textNode().style.transform).toBe("translateX(0)");
+    expect(textNode().style.transform).toBe("translateX(0px)");
     expect(textNode().style.transitionDuration).toBe("180ms");
   });
 
@@ -129,7 +129,7 @@ describe("ConversationTitle", () => {
 
     fireEvent.pointerEnter(node());
     expect(node()).not.toHaveAttribute("data-title-scrolling");
-    expect(textNode().style.transform).toBe("translateX(0)");
+    expect(textNode().style.transform).toBe("translateX(0px)");
   });
 
   it("shows every sidebar title and its creation age in an arrowless preview", () => {

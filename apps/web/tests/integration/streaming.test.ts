@@ -230,7 +230,7 @@ const streamedTool = (
       delta: json.slice(index * size, (index + 1) * size),
     }),
   );
-  const encodePart = Schema.encodeUnknownEffect(AiResponse.StreamPart(input.toolkit!));
+  const encodePart = Schema.encodeUnknownEffect(AiResponse.StreamPart());
   return Stream.unwrap(
     LanguageModel.make({
       generateText: () => Effect.die("only streaming is used here"),
@@ -262,7 +262,7 @@ const authoringTool = (
   lead: ReadonlyArray<AiResponse.AnyPart> = [],
 ) => {
   const id = uuidv7();
-  const encodePart = Schema.encodeUnknownEffect(AiResponse.StreamPart(input.toolkit!));
+  const encodePart = Schema.encodeUnknownEffect(AiResponse.StreamPart());
   const calls = hermes
     ? hermesToolCalls(
         Stream.make(
@@ -2708,7 +2708,7 @@ describe("conversation documents", () => {
       const json = JSON.stringify(params);
       const cut = json.indexOf("delta");
       const id = uuidv7();
-      const encodePart = Schema.encodeUnknownEffect(AiResponse.StreamPart(input.toolkit!));
+      const encodePart = Schema.encodeUnknownEffect(AiResponse.StreamPart());
       return Stream.unwrap(
         LanguageModel.make({
           generateText: () => Effect.die("only streaming is used here"),
@@ -2808,7 +2808,7 @@ describe("conversation documents", () => {
         const json = JSON.stringify(params);
         const cut = json.indexOf("delta");
         const id = uuidv7();
-        const encodePart = Schema.encodeUnknownEffect(AiResponse.StreamPart(input.toolkit!));
+        const encodePart = Schema.encodeUnknownEffect(AiResponse.StreamPart());
         return Stream.unwrap(
           LanguageModel.make({
             generateText: () => Effect.die("only streaming is used here"),
@@ -2915,7 +2915,7 @@ describe("conversation documents", () => {
       const json = JSON.stringify(params);
       const cut = json.indexOf("delta");
       const id = uuidv7();
-      const encodePart = Schema.encodeUnknownEffect(AiResponse.StreamPart(input.toolkit!));
+      const encodePart = Schema.encodeUnknownEffect(AiResponse.StreamPart());
       return Stream.unwrap(
         LanguageModel.make({
           generateText: () => Effect.die("only streaming is used here"),
@@ -3019,7 +3019,7 @@ describe("conversation documents", () => {
       // Half the arguments, then the provider goes quiet until the reader stops.
       const json = JSON.stringify({ target: "end", content: text });
       const id = uuidv7();
-      const encodePart = Schema.encodeUnknownEffect(AiResponse.StreamPart(input.toolkit!));
+      const encodePart = Schema.encodeUnknownEffect(AiResponse.StreamPart());
       return Stream.unwrap(
         LanguageModel.make({
           generateText: () => Effect.die("only streaming is used here"),
@@ -10030,7 +10030,7 @@ describe("resuming an interrupted answer", () => {
   /** Text, then one native call, dispatched through the SDK like a real round. */
   const saysThenCalls = (input: GatewayInput, delta: string, name: string, params: unknown) => {
     const id = uuidv7();
-    const encodePart = Schema.encodeUnknownEffect(AiResponse.StreamPart(input.toolkit!));
+    const encodePart = Schema.encodeUnknownEffect(AiResponse.StreamPart());
     return Stream.unwrap(
       LanguageModel.make({
         generateText: () => Effect.die("only streaming is used here"),

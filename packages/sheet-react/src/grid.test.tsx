@@ -109,7 +109,8 @@ describe("the sheet grid", () => {
     render(<Harness built={testSheet()} />);
     const grid = screen.getByRole("grid");
     // Each column is 64 pixels wide and each row 20 high; the content starts at 0 in jsdom.
-    fireEvent.pointerDown(contentOf(), { clientX: 70, clientY: 25, button: 0 });
+    // Pointer id 1 is jsdom's mouse, the one pointer it holds active for capture.
+    fireEvent.pointerDown(contentOf(), { pointerId: 1, clientX: 70, clientY: 25, button: 0 });
     expect(shown()).toBe("r2/c2-r2/c2");
     fireEvent.keyDown(grid, { key: "ArrowDown", shiftKey: true });
     expect(shown()).toBe("r2/c2-r3/c2");
@@ -144,16 +145,28 @@ describe("the sheet grid", () => {
     }
     render(<Several />);
     const content = contentOf();
-    fireEvent.pointerDown(content, { clientX: 70, clientY: 45, button: 0, metaKey: true });
+    fireEvent.pointerDown(content, {
+      pointerId: 1,
+      clientX: 70,
+      clientY: 45,
+      button: 0,
+      metaKey: true,
+    });
     fireEvent.pointerUp(content);
-    fireEvent.pointerDown(content, { clientX: 140, clientY: 65, button: 0, shiftKey: true });
+    fireEvent.pointerDown(content, {
+      pointerId: 1,
+      clientX: 140,
+      clientY: 65,
+      button: 0,
+      shiftKey: true,
+    });
     fireEvent.pointerUp(content);
     expect(last).toEqual({
       anchor: at(3, 2),
       head: at(4, 3),
       more: [{ anchor: at(1, 1), head: at(1, 1) }],
     });
-    fireEvent.pointerDown(content, { clientX: 5, clientY: 5, button: 0 });
+    fireEvent.pointerDown(content, { pointerId: 1, clientX: 5, clientY: 5, button: 0 });
     fireEvent.pointerUp(content);
     expect(last).toEqual({ anchor: at(1, 1), head: at(1, 1) });
   });
@@ -175,8 +188,20 @@ describe("the sheet grid", () => {
         />,
       );
       expect(screen.getByText("Docs").className).toContain("underline");
-      fireEvent.pointerDown(contentOf(), { clientX: 10, clientY: 5, button: 0, metaKey: true });
-      fireEvent.pointerDown(contentOf(), { clientX: 70, clientY: 5, button: 0, metaKey: true });
+      fireEvent.pointerDown(contentOf(), {
+        pointerId: 1,
+        clientX: 10,
+        clientY: 5,
+        button: 0,
+        metaKey: true,
+      });
+      fireEvent.pointerDown(contentOf(), {
+        pointerId: 1,
+        clientX: 70,
+        clientY: 5,
+        button: 0,
+        metaKey: true,
+      });
       expect(opened).toEqual(["https://example.com/"]);
     } finally {
       window.open = open;

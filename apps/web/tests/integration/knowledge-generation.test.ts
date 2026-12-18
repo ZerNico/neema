@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { Deferred, Effect, Layer, ManagedRuntime, Stream } from "effect";
+import { Deferred, Effect, Layer, ManagedRuntime, Schema, Stream } from "effect";
 import { Response, type Prompt } from "effect/ai";
 import { uuidv7 } from "uuidv7";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -42,7 +42,7 @@ const finish = (reason = "stop") =>
   }) as ChatStreamPart;
 const text = (delta: string) =>
   Response.makePart("text-delta", { id: "text", delta }) as ChatStreamPart;
-const tool = (input: GatewayInput, name: string, params: unknown) => {
+const tool = (input: GatewayInput, name: string, params: Schema.Json) => {
   const id = uuidv7();
   const result = Stream.unwrap(input.toolkit!.handle(name, params, id).pipe(Effect.orDie)).pipe(
     Stream.orDie,

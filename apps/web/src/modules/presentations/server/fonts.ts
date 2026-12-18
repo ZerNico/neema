@@ -338,28 +338,30 @@ export class PresentationFonts extends Context.Service<
             Effect.orElseSucceed(() => false),
           );
           if (!drawn) continue;
-          const inserted = yield* db
-            .insert(presentationFonts)
-            .values({
-              id: uuidv7(),
-              family: info.family,
-              renderFamily: info.renderFamily,
-              style: info.style,
-              bold: info.bold,
-              italic: info.italic,
-              embeddable: info.embeddable,
-              format: info.format,
-              fileName: `${family} ${info.style}.ttf`,
-              byteSize: face.bytes.length,
-              sha256,
-              bytes: Buffer.from(face.bytes),
-              source: "google",
-              lastUsedAt: sql`now()`,
-            })
-            // An upload of the same face, or a concurrent fetch, keeps its row.
-            .onConflictDoNothing()
-            .returning({ id: presentationFonts.id })
-            .pipe(Effect.orDie);
+          const inserted = yield* (
+            db
+              .insert(presentationFonts)
+              .values({
+                id: uuidv7(),
+                family: info.family,
+                renderFamily: info.renderFamily,
+                style: info.style,
+                bold: info.bold,
+                italic: info.italic,
+                embeddable: info.embeddable,
+                format: info.format,
+                fileName: `${family} ${info.style}.ttf`,
+                byteSize: face.bytes.length,
+                sha256,
+                bytes: Buffer.from(face.bytes),
+                source: "google",
+                lastUsedAt: sql`now()`,
+              })
+              // An upload of the same face, or a concurrent fetch, keeps its row.
+              .onConflictDoNothing()
+              .returning({ id: presentationFonts.id })
+              .pipe(Effect.orDie)
+          );
           stored += inserted.length;
         }
         return stored;
@@ -448,28 +450,30 @@ export class PresentationFonts extends Context.Service<
           return checkedFaces.filter((face): face is FontFace => face !== null);
         }),
         list: Effect.fn("PresentationFonts.list")(function* () {
-          const rows = yield* db
-            .select({
-              id: presentationFonts.id,
-              family: presentationFonts.family,
-              style: presentationFonts.style,
-              bold: presentationFonts.bold,
-              italic: presentationFonts.italic,
-              embeddable: presentationFonts.embeddable,
-              embed: presentationFonts.embed,
-              fileName: presentationFonts.fileName,
-              byteSize: presentationFonts.byteSize,
-              createdAt: presentationFonts.createdAt,
-            })
-            .from(presentationFonts)
-            // Fetched faces are a cache, not something an admin manages.
-            .where(eq(presentationFonts.source, "upload"))
-            .orderBy(
-              asc(presentationFonts.family),
-              asc(presentationFonts.bold),
-              asc(presentationFonts.italic),
-            )
-            .pipe(Effect.orDie);
+          const rows = yield* (
+            db
+              .select({
+                id: presentationFonts.id,
+                family: presentationFonts.family,
+                style: presentationFonts.style,
+                bold: presentationFonts.bold,
+                italic: presentationFonts.italic,
+                embeddable: presentationFonts.embeddable,
+                embed: presentationFonts.embed,
+                fileName: presentationFonts.fileName,
+                byteSize: presentationFonts.byteSize,
+                createdAt: presentationFonts.createdAt,
+              })
+              .from(presentationFonts)
+              // Fetched faces are a cache, not something an admin manages.
+              .where(eq(presentationFonts.source, "upload"))
+              .orderBy(
+                asc(presentationFonts.family),
+                asc(presentationFonts.bold),
+                asc(presentationFonts.italic),
+              )
+              .pipe(Effect.orDie)
+          );
           return rows;
         }),
         upload,

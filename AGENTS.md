@@ -361,7 +361,7 @@ skipped one on purpose.
 
 Several are release candidates or pre-1.0. Pin exactly; never float to `latest`.
 
-- `effect` and every `@effect/*` package share one stable 4.0.x version, set in the
+- `effect` and every `@effect/*` package share one stable 4.x version, set in the
   workspace catalog. The `rc` dist-tag (`4.0.0-rc.x`) is a separate line; never mix
   it in. `@chat/model-client` implements `effect/ai`'s `LanguageModel`; on a bump,
   run its tests and the provider tests in `apps/web` first.
@@ -375,13 +375,10 @@ Several are release candidates or pre-1.0. Pin exactly; never float to `latest`.
 - `marked` stays on the major `@tiptap/markdown` depends on (17): documents hand the
   Markdown manager our own instance in place of its bundled one, so its lexer must
   produce the tokens Tiptap was written for.
-- `@office-kit/pptx-preview` is patched so `renderSlideToImage` passes `resolveFamily` on to
-  the SVG render; without it uploaded fonts draw as the bundled substitutes. On a bump,
-  check whether upstream passes it through (then drop the patch) and that every server
-  text path still resolves families through that option. pnpm applies patches without
-  fuzz, so when the patched file moved, regenerate: drop the `patchedDependencies` entry,
-  install, `pnpm patch` the new version, apply the old patch there with `patch -p1`, then
-  `pnpm patch-commit`.
+- `@office-kit/pptx-preview` must pass `renderSlideToImage`'s `resolveFamily` on to the SVG
+  render (upstream since 0.23); without it uploaded fonts draw as the bundled substitutes.
+  On a bump, check it still does and that every server text path resolves families through
+  that option.
 - `@dnd-kit/react`, `@dnd-kit/dom` and `@dnd-kit/abstract` are pre-1.0, pinned exact as a
   matched set; re-check the panel's tab dragging on a bump.
 - `@tanstack/charts` is pinned exact (1.x, after an API that moved every pre-1.0

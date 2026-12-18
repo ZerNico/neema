@@ -523,14 +523,16 @@ export const generationWriteMethods = ({ db, generationWrite }: RepoContext) =>
               .pipe(Effect.orDie);
             if (locked.length === 0) return null;
 
-            const rows = yield* tx
-              .insert(conversationCompactionCheckpoints)
-              .values({ id: uuidv7(), ...input })
-              // A concurrent generation that summarized the same boundary
-              // first wins; both summaries describe the same messages.
-              .onConflictDoNothing()
-              .returning()
-              .pipe(Effect.orDie);
+            const rows = yield* (
+              tx
+                .insert(conversationCompactionCheckpoints)
+                .values({ id: uuidv7(), ...input })
+                // A concurrent generation that summarized the same boundary
+                // first wins; both summaries describe the same messages.
+                .onConflictDoNothing()
+                .returning()
+                .pipe(Effect.orDie)
+            );
             return rows[0] ?? null;
           }),
         )

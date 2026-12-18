@@ -352,26 +352,28 @@ export class ProviderRepo extends Context.Service<
         listChatModelsFor: Effect.fn("ProviderRepo.listChatModelsFor")(function* (userId) {
           // Selects only what the picker renders: the full row would leak
           // provider-internal details (modelKey, metadata) to every user.
-          const rows = yield* db
-            .select({
-              id: models.id,
-              defaultPriority: models.defaultPriority,
-              displayName: models.displayName,
-              description: models.description,
-              contextLength: models.contextLength,
-              capabilities: models.capabilities,
-              modelKey: models.modelKey,
-              providerName: providers.name,
-              preset: providers.preset,
-              settings: providers.settings,
-            })
-            .from(models)
-            .innerJoin(providers, eq(providers.id, models.providerId))
-            .where(usableAs(userId, "chat"))
-            // The admin's order; Postgres sorts nulls last on ascending, so a
-            // model nobody has placed yet follows the placed ones alphabetically.
-            .orderBy(asc(models.defaultPriority), asc(models.displayName), asc(models.id))
-            .pipe(Effect.orDie);
+          const rows = yield* (
+            db
+              .select({
+                id: models.id,
+                defaultPriority: models.defaultPriority,
+                displayName: models.displayName,
+                description: models.description,
+                contextLength: models.contextLength,
+                capabilities: models.capabilities,
+                modelKey: models.modelKey,
+                providerName: providers.name,
+                preset: providers.preset,
+                settings: providers.settings,
+              })
+              .from(models)
+              .innerJoin(providers, eq(providers.id, models.providerId))
+              .where(usableAs(userId, "chat"))
+              // The admin's order; Postgres sorts nulls last on ascending, so a
+              // model nobody has placed yet follows the placed ones alphabetically.
+              .orderBy(asc(models.defaultPriority), asc(models.displayName), asc(models.id))
+              .pipe(Effect.orDie)
+          );
           return markDefaultModel(rows).map(({ preset, settings, modelKey, ...model }) => ({
             ...model,
             // A model's image output works only where its provider asks for it.

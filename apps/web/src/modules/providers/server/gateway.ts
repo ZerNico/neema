@@ -92,6 +92,7 @@ export class ProviderUnreachable extends Schema.TaggedError<ProviderUnreachable>
           "InternalProviderError",
           "NetworkError",
           "InvalidOutputError",
+          "InvalidResponseError",
           "StructuredOutputError",
           "UnsupportedSchemaError",
           "UnknownError",

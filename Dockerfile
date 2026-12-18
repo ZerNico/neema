@@ -15,7 +15,6 @@ COPY package.json ./
 RUN npm install --global "$(node -p 'require("./package.json").packageManager')"
 # Lockfile first: the fetched store survives any source change.
 COPY pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY patches patches
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm fetch --store-dir /pnpm/store
 COPY . .

@@ -1028,13 +1028,15 @@ export class AttachmentRepo extends Context.Service<
       const recordBlobCandidate = Effect.fn("AttachmentRepo.recordBlobCandidate")(function* (
         storageKey: string,
       ) {
-        yield* db
-          .insert(blobCleanupIntents)
-          .values({ storageKey, kind: "candidate" })
-          // A key already marked for deletion stays marked: it is the same
-          // question either way, does any row own these bytes?
-          .onConflictDoNothing()
-          .pipe(Effect.orDie);
+        yield* (
+          db
+            .insert(blobCleanupIntents)
+            .values({ storageKey, kind: "candidate" })
+            // A key already marked for deletion stays marked: it is the same
+            // question either way, does any row own these bytes?
+            .onConflictDoNothing()
+            .pipe(Effect.orDie)
+        );
       });
 
       const clearBlobIntents = Effect.fn("AttachmentRepo.clearBlobIntents")(function* (

@@ -1240,40 +1240,42 @@ export class ChatRepo extends Context.Service<
         listConversations: Effect.fn("ChatRepo.listConversations")(function* (input) {
           const activity = sql`coalesce(${conversations.lastMessageAt}, ${conversations.createdAt})`;
           const title = input.query?.trim();
-          const rows = yield* db
-            .select({
-              ...getTableColumns(conversations),
-              // Live per-row state for the list UIs: an answer is being
-              // generated iff a message row is still streaming. Each
-              // message.status flip patches the cached flag, without polling.
-              generating: sql<boolean>`exists (select 1 from ${messages} where ${messages.conversationId} = ${conversations.id} and ${messages.status} = 'streaming')`,
-              scheduled: sql<boolean>`(${conversations.scheduleId} is not null or exists (select 1 from ${schedules} where ${schedules.chatId} = ${conversations.id}))`,
-            })
-            .from(conversations)
-            .where(
-              and(
-                listedBy(input.userId),
-                // Keyset, not OFFSET: the list reorders whenever a message
-                // lands, and an offset would then skip or repeat rows.
-                input.cursor
-                  ? or(
-                      sql`${activity} < ${input.cursor.activity.toISOString()}::timestamptz`,
-                      and(
-                        sql`${activity} = ${input.cursor.activity.toISOString()}::timestamptz`,
-                        lt(conversations.id, input.cursor.id),
-                      ),
-                    )
-                  : undefined,
-                // A title still being generated is null, so it matches nothing,
-                // which is correct: there is not yet anything to match against.
-                title ? ilike(conversations.title, `%${escapeLike(title)}%`) : undefined,
-                input.outsideProjects ? isNull(conversations.projectId) : undefined,
-              ),
-            )
-            .orderBy(desc(activity), desc(conversations.id))
-            // One extra row answers "is there another page" without a count.
-            .limit(input.limit + 1)
-            .pipe(Effect.orDie);
+          const rows = yield* (
+            db
+              .select({
+                ...getTableColumns(conversations),
+                // Live per-row state for the list UIs: an answer is being
+                // generated iff a message row is still streaming. Each
+                // message.status flip patches the cached flag, without polling.
+                generating: sql<boolean>`exists (select 1 from ${messages} where ${messages.conversationId} = ${conversations.id} and ${messages.status} = 'streaming')`,
+                scheduled: sql<boolean>`(${conversations.scheduleId} is not null or exists (select 1 from ${schedules} where ${schedules.chatId} = ${conversations.id}))`,
+              })
+              .from(conversations)
+              .where(
+                and(
+                  listedBy(input.userId),
+                  // Keyset, not OFFSET: the list reorders whenever a message
+                  // lands, and an offset would then skip or repeat rows.
+                  input.cursor
+                    ? or(
+                        sql`${activity} < ${input.cursor.activity.toISOString()}::timestamptz`,
+                        and(
+                          sql`${activity} = ${input.cursor.activity.toISOString()}::timestamptz`,
+                          lt(conversations.id, input.cursor.id),
+                        ),
+                      )
+                    : undefined,
+                  // A title still being generated is null, so it matches nothing,
+                  // which is correct: there is not yet anything to match against.
+                  title ? ilike(conversations.title, `%${escapeLike(title)}%`) : undefined,
+                  input.outsideProjects ? isNull(conversations.projectId) : undefined,
+                ),
+              )
+              .orderBy(desc(activity), desc(conversations.id))
+              // One extra row answers "is there another page" without a count.
+              .limit(input.limit + 1)
+              .pipe(Effect.orDie)
+          );
 
           const page = rows.slice(0, input.limit);
           const last = rows.length > input.limit ? page.at(-1) : undefined;
@@ -1450,12 +1452,14 @@ export class ChatRepo extends Context.Service<
         }),
 
         createConversation: Effect.fn("ChatRepo.createConversation")(function* (input) {
-          const rows = yield* db
-            .insert(conversations)
-            // title stays null until generation resolves it.
-            .values({ id: uuidv7(), userId: input.userId, modelId: input.modelId, title: null })
-            .returning()
-            .pipe(Effect.orDie);
+          const rows = yield* (
+            db
+              .insert(conversations)
+              // title stays null until generation resolves it.
+              .values({ id: uuidv7(), userId: input.userId, modelId: input.modelId, title: null })
+              .returning()
+              .pipe(Effect.orDie)
+          );
           return rows[0]!;
         }),
 
@@ -1665,15 +1669,17 @@ export class ChatRepo extends Context.Service<
         purgeExpired: (conversationId) => deleteLocked(conversationId, expired),
 
         listMessages: Effect.fn("ChatRepo.listMessages")(function* (conversationId) {
-          return yield* db
-            .select()
-            .from(messages)
-            .where(eq(messages.conversationId, conversationId))
-            // Total order: timestamps collide inside a turn, and every
-            // position-based decision downstream (retry rewind, branch prefix,
-            // compaction boundary) needs the sequence to be the same one twice.
-            .orderBy(asc(messages.createdAt), asc(messages.id))
-            .pipe(Effect.orDie);
+          return yield* (
+            db
+              .select()
+              .from(messages)
+              .where(eq(messages.conversationId, conversationId))
+              // Total order: timestamps collide inside a turn, and every
+              // position-based decision downstream (retry rewind, branch prefix,
+              // compaction boundary) needs the sequence to be the same one twice.
+              .orderBy(asc(messages.createdAt), asc(messages.id))
+              .pipe(Effect.orDie)
+          );
         }),
 
         findWindowStart: Effect.fn("ChatRepo.findWindowStart")(
@@ -1703,19 +1709,21 @@ export class ChatRepo extends Context.Service<
 
         listMessageWindow: Effect.fn("ChatRepo.listMessageWindow")(
           function* (conversationId, range) {
-            return yield* db
-              .select(windowColumns)
-              .from(messages)
-              .where(
-                and(
-                  eq(messages.conversationId, conversationId),
-                  range.fromId ? not(positionBefore(range.fromId)) : undefined,
-                  range.beforeId ? positionBefore(range.beforeId) : undefined,
-                ),
-              )
-              // The same total order as listMessages.
-              .orderBy(asc(messages.createdAt), asc(messages.id))
-              .pipe(Effect.orDie);
+            return yield* (
+              db
+                .select(windowColumns)
+                .from(messages)
+                .where(
+                  and(
+                    eq(messages.conversationId, conversationId),
+                    range.fromId ? not(positionBefore(range.fromId)) : undefined,
+                    range.beforeId ? positionBefore(range.beforeId) : undefined,
+                  ),
+                )
+                // The same total order as listMessages.
+                .orderBy(asc(messages.createdAt), asc(messages.id))
+                .pipe(Effect.orDie)
+            );
           },
         ),
 
