@@ -127,10 +127,13 @@ function directory(bytes: Uint8Array, options: ZipReadOptions): Map<string, Entr
           declared > bytes.length * limits.expansionRatio))
     )
       return fail("ZIP entry exceeds the size or expansion limits.", name, "size");
+    // Streaming writers (fflate's, so Office Kit's) set the data descriptor bit in
+    // the local header only. The central sizes and checksum govern either way.
+    const localFlags = local + 30 > end ? -1 : view.getUint16(local + 6, true);
     if (
-      local + 30 > end ||
+      localFlags === -1 ||
       view.getUint32(local, true) !== 0x04034b50 ||
-      view.getUint16(local + 6, true) !== flags ||
+      (localFlags & ~8) !== (flags & ~8) ||
       view.getUint16(local + 8, true) !== method
     )
       return fail("Inconsistent ZIP local header.", name);
@@ -145,7 +148,7 @@ function directory(bytes: Uint8Array, options: ZipReadOptions): Map<string, Entr
     )
       return fail("Inconsistent ZIP entry names or data bounds.", name);
     if (
-      !(flags & 8) &&
+      !(localFlags & 8) &&
       (view.getUint32(local + 14, true) !== crc ||
         view.getUint32(local + 18, true) !== packed ||
         view.getUint32(local + 22, true) !== size)
